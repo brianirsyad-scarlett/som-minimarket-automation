@@ -19,6 +19,14 @@ on:
     types: [completed]
   schedule:
     - cron: "30 19 * * *"   # 02:30 WIB - backup only
+    # Indomaret publishes day D's file at ~14:10 WIB on D+1, so the morning run is always two days behind.
+    # The afternoon slots pick up D = yesterday the same day; guard window since:14:00 ignores the morning run.
+    # GitHub delays or skips single cron slots, so there are spares; the guard still runs it once per window.
+    - cron: "30 7 * * *"    # 14:30 WIB
+    - cron: "30 8 * * *"    # 15:30 WIB
+    - cron: "30 9 * * *"    # 16:30 WIB
+    - cron: "0 1 * * *"     # 08:00 WIB - spares for the morning run, which normally chains from Market Share
+    - cron: "0 3 * * *"     # 10:00 WIB
 
 permissions:
   contents: read
