@@ -352,23 +352,14 @@ def main():
                 for sel in re.findall(r"<select[^>]*name=\"(tipe-area|branch|store)\".*?</select>", f.group(0), re.S)[:0]: pass
                 m = re.search(r"<select[^>]*name=\"tipe-area\".*?</select>", f.group(0), re.S)
                 print("=== tipe-area select:", mask(m.group(0))[:900] if m else "none")
-        srcs = [x for x in re.findall(r'<script[^>]+src="([^"]+)"', page) if "/plugins/" not in x and "jquery" not in x.lower()]
-        print("=== app script files:", srcs)
-        for src in srcs:
-            url = src if src.startswith("http") else f"{MIDI_BASE}/{src.lstrip('/')}"
-            try:
-                js = s.get(url, timeout=TIMEOUT).text
-            except requests.RequestException as exc:
-                print("   could not fetch", src, exc); continue
-            m = re.search(r"function get_dataform_filter_modular\s*\(.*?\n\}", js, re.S)
-            if m:
-                print("=== get_dataform_filter_modular in", src)
-                for fn in ("getFormData", "ajaxCallModularRequestDownload"):
-                    g = re.search(rf"function {fn}\s*\(.*?\n\}}", js, re.S)
-                    print(f"=== {fn}:"); print(mask(g.group(0))[:5000] if g else "not found")
-                break
-        else:
-            print("=== get_dataform_filter_modular not found in the app scripts")
+        for fid in ("frm-filter-report-modular-4", "frm-filter-report-modular-5"):
+            f = re.search(rf'<form id="{fid}".*?</form>', page, re.S)
+            print(f"=== FORM {fid}")
+            for tag in re.findall(r"<(?:input|select)\b[^>]*>", f.group(0) if f else ""):
+                print("   ", mask(re.sub(r"\s+", " ", tag))[:260])
+            for sel in re.finditer(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>', f.group(0) if f else "", re.S):
+                opts = re.findall(r'<option([^>]*)>([^<]*)</option>', sel.group(2))
+                print(f"   select {sel.group(1)}: {len(opts)} options; first:", [(re.sub(r"\s+", " ", a).strip(), t.strip()) for a, t in opts[:5]])
         raise SystemExit(0)
     print(f"CSRF token   : {'found' if csrf_token else 'NOT FOUND - requests may be silently dropped server-side'}")
     categories = scrape_categories(page)
