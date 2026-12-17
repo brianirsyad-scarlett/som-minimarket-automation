@@ -352,9 +352,19 @@ def main():
                 for sel in re.findall(r"<select[^>]*name=\"(tipe-area|branch|store)\".*?</select>", f.group(0), re.S)[:0]: pass
                 m = re.search(r"<select[^>]*name=\"tipe-area\".*?</select>", f.group(0), re.S)
                 print("=== tipe-area select:", mask(m.group(0))[:900] if m else "none")
-        m = re.search(r"function get_dataform_filter_modular\s*\(.*?\n\}", page, re.S)
-        print("=== get_dataform_filter_modular:", "NOT INLINE" if not m else ""); print(mask(m.group(0))[:6000] if m else "")
-        print("=== script src:", [x for x in re.findall(r'<script[^>]+src="([^"]+)"', page) if "jquery" not in x.lower()][:25])
+        srcs = [x for x in re.findall(r'<script[^>]+src="([^"]+)"', page) if "/plugins/" not in x and "jquery" not in x.lower()]
+        print("=== app script files:", srcs)
+        for src in srcs:
+            url = src if src.startswith("http") else f"{MIDI_BASE}/{src.lstrip('/')}"
+            try:
+                js = s.get(url, timeout=TIMEOUT).text
+            except requests.RequestException as exc:
+                print("   could not fetch", src, exc); continue
+            m = re.search(r"function get_dataform_filter_modular\s*\(.*?\n\}", js, re.S)
+            if m:
+                print("=== get_dataform_filter_modular in", src); print(mask(m.group(0))[:7000]); break
+        else:
+            print("=== get_dataform_filter_modular not found in the app scripts")
         raise SystemExit(0)
     print(f"CSRF token   : {'found' if csrf_token else 'NOT FOUND - requests may be silently dropped server-side'}")
     categories = scrape_categories(page)
