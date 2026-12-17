@@ -1,4 +1,4 @@
-name: Diagnose Alfamidi request form (temporary)
+name: Alfamidi request only (temporary, one-off after the portal form change)
 on:
   workflow_dispatch:
 permissions:
@@ -19,4 +19,4 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -u sources/alfamidi_b2b_auto.py --only by-store --start 2026-12-13 --end 2026-12-15 --dump-form
+      - run: python -u fire_b2b.py --brand alfamidi
