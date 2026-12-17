@@ -345,17 +345,19 @@ def main():
     page = load_modular_page(s)
     csrf_token = scrape_csrf_token(page)
     if args.dump_form:
-        mask = lambda t: re.sub(r"[A-Za-z0-9_\-\.]{24,}", "<masked>", t)
-        for fid in ("frm-filter-report-modular-4", "frm-filter-report-modular-5"):
+        mask = lambda t: re.sub(r"[A-Za-z0-9_\-\.]{44,}", "<masked>", t)
+        for fid in ("frm-filter-report-modular-4",):
             f = re.search(rf'<form id="{fid}".*?</form>', page, re.S)
-            print(f"=== {fid}: " + ("NOT FOUND" if not f else ""))
             if f:
-                for tag, nm in re.findall(r"<(input|select|textarea)[^>]*name=\"([^\"]+)\"", f.group(0)):
-                    print(f"   field {tag} name={nm}")
-        for m in re.finditer(r"request-download|by-branch", page):
-            a = max(0, m.start() - 1800); b = min(len(page), m.end() + 900)
-            print("=== script around", m.group(0), "@", m.start()); print(mask(page[a:b]))
-            break
+                for sel in re.findall(r"<select[^>]*name=\"(tipe-area|branch|store)\".*?</select>", f.group(0), re.S)[:0]: pass
+                m = re.search(r"<select[^>]*name=\"tipe-area\".*?</select>", f.group(0), re.S)
+                print("=== tipe-area select:", mask(m.group(0))[:900] if m else "none")
+        shown = 0
+        for key in ("tglb", "tipe-area", "tipe_area"):
+            for m in re.finditer(key, page):
+                a2 = max(0, m.start() - 1500); b2 = min(len(page), m.end() + 1500)
+                print(f"=== script around {key} @ {m.start()}"); print(mask(page[a2:b2])); shown += 1
+                break
         raise SystemExit(0)
     print(f"CSRF token   : {'found' if csrf_token else 'NOT FOUND - requests may be silently dropped server-side'}")
     categories = scrape_categories(page)
