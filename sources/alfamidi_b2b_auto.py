@@ -362,7 +362,11 @@ def main():
                 print("   could not fetch", src, exc); continue
             m = re.search(r"function get_dataform_filter_modular\s*\(.*?\n\}", js, re.S)
             if m:
-                print("=== get_dataform_filter_modular in", src); print(mask(m.group(0))[:7000]); break
+                print("=== get_dataform_filter_modular in", src)
+                for fn in ("getFormData", "ajaxCallModularRequestDownload"):
+                    g = re.search(rf"function {fn}\s*\(.*?\n\}}", js, re.S)
+                    print(f"=== {fn}:"); print(mask(g.group(0))[:5000] if g else "not found")
+                break
         else:
             print("=== get_dataform_filter_modular not found in the app scripts")
         raise SystemExit(0)
