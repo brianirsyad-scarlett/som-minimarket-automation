@@ -249,6 +249,9 @@ def post_request_download(s, path, payload, csrf_token=None):
     if csrf_token:
         headers["X-CSRFToken"] = csrf_token
     r = s.post(f"{MIDI_BASE}/{path}", data=payload, headers=headers, timeout=TIMEOUT)
+    if r.status_code >= 400:
+        # the portal explains a rejected request in the body; HTTPError alone hides it
+        print(f"          HTTP {r.status_code} body: {r.text.strip()[:400]!r}")
     r.raise_for_status()
     try:
         body = r.json()
