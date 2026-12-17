@@ -331,6 +331,8 @@ def main():
                     help="skip the first N jobs (e.g. ones already fired)")
     ap.add_argument("--stock", action="store_true",
                     help="by-branch STOK instead of Selling Out (implies --only by-branch)")
+    ap.add_argument("--dump-form", action="store_true",
+                    help="diagnostic: print the request forms and the page script that posts them, then exit")
     ap.add_argument("--confirm", action="store_true",
                     help="click every request twice; the second reply proves the first registered")
     args = ap.parse_args()
@@ -342,6 +344,19 @@ def main():
     s = open_session()
     page = load_modular_page(s)
     csrf_token = scrape_csrf_token(page)
+    if args.dump_form:
+        mask = lambda t: re.sub(r"[A-Za-z0-9_\-\.]{24,}", "<masked>", t)
+        for fid in ("frm-filter-report-modular-4", "frm-filter-report-modular-5"):
+            f = re.search(rf'<form id="{fid}".*?</form>', page, re.S)
+            print(f"=== {fid}: " + ("NOT FOUND" if not f else ""))
+            if f:
+                for tag, nm in re.findall(r"<(input|select|textarea)[^>]*name=\"([^\"]+)\"", f.group(0)):
+                    print(f"   field {tag} name={nm}")
+        for m in re.finditer(r"request-download|by-branch", page):
+            a = max(0, m.start() - 1800); b = min(len(page), m.end() + 900)
+            print("=== script around", m.group(0), "@", m.start()); print(mask(page[a:b]))
+            break
+        raise SystemExit(0)
     print(f"CSRF token   : {'found' if csrf_token else 'NOT FOUND - requests may be silently dropped server-side'}")
     categories = scrape_categories(page)
     if args.categories:
