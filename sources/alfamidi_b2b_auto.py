@@ -80,9 +80,9 @@ INDICATOR = ("a", "Selling Out")          # the only indicator these two forms o
 # Form 5 (by branch) also offers "b" = Stok - same endpoint, same email
 # delivery; files come back as detail_performance_by_branch_Stok_<unit>_...
 STOCK_INDICATOR = ("b", "Stok")
-BRANCH = ("nas", "NASIONAL")              # whole country
-ITEM = ("all", "All Item")
-STORE = ("all", "All Store")
+BRANCH = ("NAS", "NASIONAL")              # whole country
+ITEM = ("ALL", "All Item")
+STORE = ("ALL", "All Store")
 UNITS = [("v", "Value"), ("q", "Qty")]
 
 MAX_RANGE_DAYS = 31                       # "Periode (Max 31 days)" on both forms
@@ -171,7 +171,7 @@ def scrape_categories(page_html):
     for value, label in re.findall(
         r'<option value="([^"]+)">([^<]+)</option>', sel.group(0)
     ):
-        if value == "all":          # form 4 has no "All Category" option
+        if value.lower() == "all":  # the portal now lists "All Category" (value ALL) in form 4 too; we only want real categories
             continue
         cats.append((value, html.unescape(label).strip()))
     if not cats:
@@ -188,49 +188,62 @@ def _fname_part(text):
 
 
 def build_by_branch(unit, tgla, tglb, indicator=INDICATOR):
-    """tipe_prf=5 - Performance by Item by Branch by Day, all categories."""
+    """tipe_prf=5 - Performance by Item by Branch by Day, all categories.
+
+    Since 2026-12-15 the portal reads the form's own field names (what the page's getFormData() posts): indicator, unit,
+    periode_*_bybranch, tipe-area, branch, category, item + a <name>text for every select. The old short names (opt, u,
+    br, cat, plu, tgla, tglb) now get HTTP 400. The download file name is still ours, in the old format.
+    """
     u, unit_text = unit
     texts = [indicator[1], unit_text, "All Category", ITEM[1], BRANCH[1]]
     return {
-        "tipe_prf": "5",
-        "opt": indicator[0],
-        "u": u,
-        "br": BRANCH[0],
-        "cat": "all",
-        "plu": ITEM[0],
-        "tgla": tgla,
-        "tglb": tglb,
+        "indicator": indicator[0],
+        "unit": u,
+        "periode_awal_bybranch": tgla,
+        "periode_akhir_bybranch": tglb,
+        "tipe-area": "DC",
+        "branch": BRANCH[0],
+        "category": "ALL",
+        "item": ITEM[0],
         "indicatortext": indicator[1],
         "unittext": unit_text,
+        "tipe-areatext": "BRANCH",
+        "branchtext": BRANCH[1],
         "categorytext": "All Category",
         "itemtext": ITEM[1],
-        "branchtext": BRANCH[1],
+        "branchtitle": BRANCH[1],
+        "categorytitle": "All Category",
+        "tipe_prf": "5",
         "filename": "detail_performance_by_branch_"
         + "_".join(_fname_part(t) for t in texts),
     }
 
 
 def build_by_store(unit, category, tgla, tglb):
-    """tipe_prf=4 - Performance by Item by Store by Day, one category."""
+    """tipe_prf=4 - Performance by Item by Store by Day, one category (new field names, see build_by_branch)."""
     u, unit_text = unit
     cat_id, cat_text = category
     texts = [INDICATOR[1], unit_text, cat_text, ITEM[1], BRANCH[1], STORE[1]]
     return {
-        "tipe_prf": "4",
-        "opt": INDICATOR[0],
-        "u": u,
-        "br": BRANCH[0],
-        "cat": cat_id,
-        "plu": ITEM[0],
-        "tgla": tgla,
-        "tglb": tglb,
-        "st": STORE[0],
+        "indicator": INDICATOR[0],
+        "unit": u,
+        "periode": "",
+        "periode_awal": tgla,
+        "periode_akhir": tglb,
+        "tipe-area": "DC",
+        "branch": BRANCH[0],
+        "store": STORE[0],
+        "category": cat_id,
+        "item": ITEM[0],
         "indicatortext": INDICATOR[1],
         "unittext": unit_text,
-        "categorytext": cat_text,
-        "itemtext": ITEM[1],
+        "tipe-areatext": "BRANCH",
         "branchtext": BRANCH[1],
         "storetext": STORE[1],
+        "categorytext": cat_text,
+        "itemtext": ITEM[1],
+        "branchtitle": BRANCH[1],
+        "tipe_prf": "4",
         "filename": "detail_performance_"
         + "_".join(_fname_part(t) for t in texts),
     }
